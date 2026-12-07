@@ -1,0 +1,6 @@
+{
+  "name": "Warrior Studio",
+  "description": "AI-powered social media growth and viral content creation studio by Redeemed Warrior Creator Resources.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

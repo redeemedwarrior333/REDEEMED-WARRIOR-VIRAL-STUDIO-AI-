@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Creator account profile, subscription tier, AI credit balances, and performance metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "displayName": { "type": "string", "description": "Creator display name." },
+        "email": { "type": "string", "description": "Authenticated user email." },
+        "role": { "type": "string", "enum": ["CREATOR", "ADMIN"], "description": "Access control role." },
+        "subscriptionTier": { "type": "string", "enum": ["FREE", "PRO", "ELITE"], "description": "Active creator tier." },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"], "description": "Account moderation state." },
+        "aiCreditsRemaining": { "type": "integer", "description": "Available AI generation credits." },
+        "aiCreditsUsed": { "type": "integer", "description": "Cumulative AI credits consumed." },
+        "totalAnalyses": { "type": "integer", "description": "Total video virality analyses run." },
+        "averageScore": { "type": "integer", "description": "Average viral potential score (0-100)." },
+        "streakDays": { "type": "integer", "description": "Consecutive active creation days." },
+        "weeklyScores": { "type": "array", "description": "Last 7 daily viral performance scores." },
+        "privacyShareAnalytics": { "type": "boolean", "description": "Opt-in flag for aggregated usage analytics." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "email", "role", "subscriptionTier", "accountStatus", "aiCreditsRemaining", "aiCreditsUsed", "totalAnalyses", "averageScore", "streakDays", "weeklyScores", "privacyShareAnalytics", "createdAt", "updatedAt"]
+    },
+    "BrandVoiceProfile": {
+      "title": "BrandVoiceProfile",
+      "description": "Saved creator brand identity injected into all AI prompts.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string" },
+        "businessDescription": { "type": "string" },
+        "niche": { "type": "string" },
+        "targetAudience": { "type": "string" },
+        "brandColors": { "type": "string" },
+        "toneOfVoice": { "type": "string" },
+        "signaturePhrases": { "type": "string" },
+        "productsServices": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "businessDescription", "niche", "targetAudience", "brandColors", "toneOfVoice", "signaturePhrases", "productsServices", "createdAt", "updatedAt"]
+    },
+    "CreatorHistoryItem": {
+      "title": "CreatorHistoryItem",
+      "description": "Saved AI analyses, hooks, scripts, captions, comparisons, and cover picks.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["VIDEO_ANALYSIS", "HOOK_SET", "HOOK_SURGERY", "SCRIPT", "CAPTION_SET", "CALENDAR_ITEM", "COMPARISON", "COMPETITOR_INTEL", "COVER_PICK"] },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "contentBody": { "type": "string" },
+        "platform": { "type": "string" },
+        "score": { "type": "integer" },
+        "favorite": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "title", "summary", "contentBody", "platform", "score", "favorite", "notes", "createdAt", "updatedAt"]
+    },
+    "ContentCalendarEntry": {
+      "title": "ContentCalendarEntry",
+      "description": "Scheduled 7-day or 30-day short-form content calendar item.",
+      "type": "object",
+      "properties": {
+        "dayLabel": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "topic": { "type": "string" },
+        "hook": { "type": "string" },
+        "script": { "type": "string" },
+        "caption": { "type": "string" },
+        "hashtags": { "type": "string" },
+        "platform": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "reminderEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dayLabel", "scheduledDate", "topic", "hook", "script", "caption", "hashtags", "platform", "completed", "reminderEnabled", "createdAt", "updatedAt"]
+    },
+    "CoachMessage": {
+      "title": "CoachMessage",
+      "description": "Persistent AI Viral Coach conversation turn.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string", "enum": ["USER", "COACH"] },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sender", "message", "createdAt"]
+    },
+    "StudioConfig": {
+      "title": "StudioConfig",
+      "description": "Admin-configurable subscription pricing, AI credits, feature flags, and AI models.",
+      "type": "object",
+      "properties": {
+        "freePriceUsd": { "type": "number" },
+        "proPriceUsd": { "type": "number" },
+        "elitePriceUsd": { "type": "number" },
+        "freeMonthlyCredits": { "type": "integer" },
+        "proMonthlyCredits": { "type": "integer" },
+        "eliteMonthlyCredits": { "type": "integer" },
+        "primaryAiModel": { "type": "string" },
+        "fallbackAiModel": { "type": "string" },
+        "trendRadarEnabled": { "type": "boolean" },
+        "competitorIntelEnabled": { "type": "boolean" },
+        "coverPickerEnabled": { "type": "boolean" },
+        "videoComparisonEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["freePriceUsd", "proPriceUsd", "elitePriceUsd", "freeMonthlyCredits", "proMonthlyCredits", "eliteMonthlyCredits", "primaryAiModel", "fallbackAiModel", "trendRadarEnabled", "competitorIntelEnabled", "coverPickerEnabled", "videoComparisonEnabled", "maintenanceMode", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Creator support request managed in Owner Admin Support Center.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "subject", "message", "status", "adminReply", "createdAt", "updatedAt"]
+    },
+    "TelemetryLog": {
+      "title": "TelemetryLog",
+      "description": "AI usage, cost estimation, and error monitoring log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "feature": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "estimatedTokens": { "type": "integer" },
+        "estimatedCostUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["SUCCESS", "ERROR"] },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "feature", "modelUsed", "estimatedTokens", "estimatedCostUsd", "status", "errorMessage", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and subscription/credit state."
+    },
+    "/users/{userId}/brandVoice/{profileId}": {
+      "schema": { "$ref": "#/entities/BrandVoiceProfile" },
+      "description": "Creator saved Brand Voice identity."
+    },
+    "/users/{userId}/history/{itemId}": {
+      "schema": { "$ref": "#/entities/CreatorHistoryItem" },
+      "description": "Creator saved AI generations and analyses."
+    },
+    "/users/{userId}/calendar/{entryId}": {
+      "schema": { "$ref": "#/entities/ContentCalendarEntry" },
+      "description": "7-day and 30-day AI Content Calendar entries."
+    },
+    "/users/{userId}/coachMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/CoachMessage" },
+      "description": "AI Viral Coach conversation history."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StudioConfig" },
+      "description": "Global studio pricing, AI models, and feature controls."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User support tickets and admin replies."
+    },
+    "/telemetryLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TelemetryLog" },
+      "description": "AI usage, cost tracking, and error monitoring."
+    }
+  }
+}

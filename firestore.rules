@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'godsredeemedwarrior@gmail.com')
+      );
+    }
+
+    function isValidWeeklyScores(scores) {
+      return scores is list &&
+             scores.size() <= 7 &&
+             (scores.size() == 0 || (scores[0] is int && scores[0] >= 0 && scores[0] <= 100));
+    }
+
+    // 3. Entity Validators
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.role in ['CREATOR', 'ADMIN'] &&
+             data.subscriptionTier in ['FREE', 'PRO', 'ELITE'] &&
+             data.accountStatus in ['ACTIVE', 'SUSPENDED'] &&
+             data.aiCreditsRemaining is int && data.aiCreditsRemaining >= 0 && data.aiCreditsRemaining <= 1000000 &&
+             data.aiCreditsUsed is int && data.aiCreditsUsed >= 0 && data.aiCreditsUsed <= 10000000 &&
+             data.totalAnalyses is int && data.totalAnalyses >= 0 && data.totalAnalyses <= 1000000 &&
+             data.averageScore is int && data.averageScore >= 0 && data.averageScore <= 100 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             isValidWeeklyScores(data.weeklyScores) &&
+             data.privacyShareAnalytics is bool;
+    }
+
+    function isValidBrandVoice(data) {
+      return data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100 &&
+             data.businessDescription is string && data.businessDescription.size() <= 1000 &&
+             data.niche is string && data.niche.size() <= 120 &&
+             data.targetAudience is string && data.targetAudience.size() <= 300 &&
+             data.brandColors is string && data.brandColors.size() <= 160 &&
+             data.toneOfVoice is string && data.toneOfVoice.size() <= 200 &&
+             data.signaturePhrases is string && data.signaturePhrases.size() <= 500 &&
+             data.productsServices is string && data.productsServices.size() <= 800;
+    }
+
+    function isValidHistoryItem(data) {
+      return data.type in ['VIDEO_ANALYSIS', 'HOOK_SET', 'HOOK_SURGERY', 'SCRIPT', 'CAPTION_SET', 'CALENDAR_ITEM', 'COMPARISON', 'COMPETITOR_INTEL', 'COVER_PICK'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.summary is string && data.summary.size() <= 600 &&
+             data.contentBody is string && data.contentBody.size() <= 20000 &&
+             data.platform is string && data.platform.size() <= 40 &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.favorite is bool &&
+             data.notes is string && data.notes.size() <= 2000;
+    }
+
+    function isValidCalendarEntry(data) {
+      return data.dayLabel is string && data.dayLabel.size() >= 1 && data.dayLabel.size() <= 40 &&
+             data.scheduledDate is string && data.scheduledDate.size() >= 1 && data.scheduledDate.size() <= 30 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+             data.hook is string && data.hook.size() <= 400 &&
+             data.script is string && data.script.size() <= 6000 &&
+             data.caption is string && data.caption.size() <= 2200 &&
+             data.hashtags is string && data.hashtags.size() <= 600 &&
+             data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+             data.completed is bool &&
+             data.reminderEnabled is bool;
+    }
+
+    function isValidCoachMessage(data) {
+      return data.sender in ['USER', 'COACH'] &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 12000;
+    }
+
+    function isValidStudioConfig(data) {
+      return (data.freePriceUsd is number) && data.freePriceUsd >= 0 &&
+             (data.proPriceUsd is number) && data.proPriceUsd >= 0 &&
+             (data.elitePriceUsd is number) && data.elitePriceUsd >= 0 &&
+             data.freeMonthlyCredits is int && data.freeMonthlyCredits >= 0 && data.freeMonthlyCredits <= 100000 &&
+             data.proMonthlyCredits is int && data.proMonthlyCredits >= 0 && data.proMonthlyCredits <= 1000000 &&
+             data.eliteMonthlyCredits is int && data.eliteMonthlyCredits >= 0 && data.eliteMonthlyCredits <= 1000000 &&
+             data.primaryAiModel is string && data.primaryAiModel.size() >= 1 && data.primaryAiModel.size() <= 60 &&
+             data.fallbackAiModel is string && data.fallbackAiModel.size() >= 1 && data.fallbackAiModel.size() <= 60 &&
+             data.trendRadarEnabled is bool &&
+             data.competitorIntelEnabled is bool &&
+             data.coverPickerEnabled is bool &&
+             data.videoComparisonEnabled is bool &&
+             data.maintenanceMode is bool;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.adminReply is string && data.adminReply.size() <= 2000;
+    }
+
+    function isValidTelemetryLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.feature is string && data.feature.size() >= 1 && data.feature.size() <= 60 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 60 &&
+             data.estimatedTokens is int && data.estimatedTokens >= 0 && data.estimatedTokens <= 10000000 &&
+             (data.estimatedCostUsd is number) && data.estimatedCostUsd >= 0 &&
+             data.status in ['SUCCESS', 'ERROR'] &&
+             data.errorMessage is string && data.errorMessage.size() <= 1000;
+    }
+
+    // 4. Collection Rules
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'subscriptionTier', 'accountStatus', 'aiCreditsRemaining', 'aiCreditsUsed', 'totalAnalyses', 'averageScore', 'streakDays', 'weeklyScores', 'privacyShareAnalytics', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'subscriptionTier', 'accountStatus', 'aiCreditsRemaining', 'aiCreditsUsed', 'totalAnalyses', 'averageScore', 'streakDays', 'weeklyScores', 'privacyShareAnalytics', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       (isAdmin() || (incoming().role == 'CREATOR' && incoming().accountStatus == 'ACTIVE' && incoming().subscriptionTier == 'FREE' && incoming().aiCreditsRemaining <= 25)) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().accountStatus == existing().accountStatus &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'subscriptionTier', 'aiCreditsRemaining', 'aiCreditsUsed', 'totalAnalyses', 'averageScore', 'streakDays', 'weeklyScores', 'privacyShareAnalytics', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Brand Voice Subcollection
+      match /brandVoice/{profileId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll(['brandName', 'businessDescription', 'niche', 'targetAudience', 'brandColors', 'toneOfVoice', 'signaturePhrases', 'productsServices', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['brandName', 'businessDescription', 'niche', 'targetAudience', 'brandColors', 'toneOfVoice', 'signaturePhrases', 'productsServices', 'createdAt', 'updatedAt']) &&
+                         isValidBrandVoice(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidBrandVoice(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['brandName', 'businessDescription', 'niche', 'targetAudience', 'brandColors', 'toneOfVoice', 'signaturePhrases', 'productsServices', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(profileId);
+      }
+
+      // Creator History Subcollection
+      match /history/{itemId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['type', 'title', 'summary', 'contentBody', 'platform', 'score', 'favorite', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['type', 'title', 'summary', 'contentBody', 'platform', 'score', 'favorite', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidHistoryItem(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidHistoryItem(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().type == existing().type &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'contentBody', 'favorite', 'notes', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(itemId);
+      }
+
+      // AI Content Calendar Subcollection
+      match /calendar/{entryId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['dayLabel', 'scheduledDate', 'topic', 'hook', 'script', 'caption', 'hashtags', 'platform', 'completed', 'reminderEnabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dayLabel', 'scheduledDate', 'topic', 'hook', 'script', 'caption', 'hashtags', 'platform', 'completed', 'reminderEnabled', 'createdAt', 'updatedAt']) &&
+                         isValidCalendarEntry(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidCalendarEntry(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dayLabel', 'scheduledDate', 'topic', 'hook', 'script', 'caption', 'hashtags', 'platform', 'completed', 'reminderEnabled', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(entryId);
+      }
+
+      // AI Viral Coach Messages Subcollection
+      match /coachMessages/{messageId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['sender', 'message', 'createdAt']) &&
+                         incoming().keys().hasOnly(['sender', 'message', 'createdAt']) &&
+                         isValidCoachMessage(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if false;
+
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(messageId);
+      }
+    }
+
+    // Global App Configuration (Admin-only writes; signed-in reads)
+    match /appConfig/{configId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin() &&
+                               isValidId(configId) &&
+                               incoming().keys().hasAll(['freePriceUsd', 'proPriceUsd', 'elitePriceUsd', 'freeMonthlyCredits', 'proMonthlyCredits', 'eliteMonthlyCredits', 'primaryAiModel', 'fallbackAiModel', 'trendRadarEnabled', 'competitorIntelEnabled', 'coverPickerEnabled', 'videoComparisonEnabled', 'maintenanceMode', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['freePriceUsd', 'proPriceUsd', 'elitePriceUsd', 'freeMonthlyCredits', 'proMonthlyCredits', 'eliteMonthlyCredits', 'primaryAiModel', 'fallbackAiModel', 'trendRadarEnabled', 'competitorIntelEnabled', 'coverPickerEnabled', 'videoComparisonEnabled', 'maintenanceMode', 'updatedAt']) &&
+                               isValidStudioConfig(incoming()) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // Support Center Tickets
+    match /supportTickets/{ticketId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().adminReply == '' &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+                       isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // Telemetry, AI Usage & Error Monitoring Logs
+    match /telemetryLogs/{logId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'feature', 'modelUsed', 'estimatedTokens', 'estimatedCostUsd', 'status', 'errorMessage', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'feature', 'modelUsed', 'estimatedTokens', 'estimatedCostUsd', 'status', 'errorMessage', 'createdAt']) &&
+                       isValidTelemetryLog(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+      allow update, delete: if isAdmin() && isValidId(logId);
+    }
+  }
+}
